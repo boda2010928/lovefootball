@@ -1,5 +1,4 @@
 
-   
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
@@ -8,45 +7,47 @@
 <title>عالم كرة القدم</title>
 <style>
 *{box-sizing:border-box}
-body{margin:0;background:#101820;color:white;font-family:Arial}
+body{margin:0;background:#101820;color:white;font-family:Arial,sans-serif}
 header{background:#087b48;text-align:center;padding:25px}
+header h1{margin:0 0 10px}
 nav{background:#17232e;padding:12px;display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
-nav button{background:#087b48;color:white;border:0;padding:12px;border-radius:8px;cursor:pointer}
-nav button:hover,nav button.active{background:#10a568}
+nav button{background:#087b48;color:white;border:0;padding:12px 15px;border-radius:8px;cursor:pointer}
+nav button.active,nav button:hover{background:#10a568}
 main{max-width:1000px;margin:auto;padding:15px}
 h2{color:#39d98a;border-bottom:1px solid #34434f;padding-bottom:10px}
 .news{background:#1c2b38;margin:12px 0;padding:15px;border-radius:10px}
-.news a{color:white;text-decoration:none;font-weight:bold;line-height:1.7}
+.news a{color:white;text-decoration:none;font-size:17px;font-weight:bold;line-height:1.7}
 .news a:hover{color:#39d98a}
-.news small{display:block;color:#aaa;margin-top:8px}
+.news small{display:block;color:#aebbc5;margin-top:9px}
 #status{text-align:center;padding:15px;color:#ffd166}
-footer{text-align:center;padding:20px;color:#aaa}
+.action{text-align:center;padding:15px}
+.action button{background:#087b48;color:white;border:0;border-radius:8px;padding:12px 20px;cursor:pointer}
+footer{text-align:center;color:#aaa;padding:20px}
 </style>
 </head>
 <body>
 
 <header>
 <h1>⚽ عالم كرة القدم</h1>
-<p>أخبار الكرة المصرية والعربية والعالمية</p>
+<p>أحدث أخبار الكرة المصرية والعربية والعالمية</p>
 </header>
 
 <nav id="menu">
-<button class="active" onclick="showSection('all',this)">كل الأخبار</button>
-<button onclick="showSection('egypt',this)">🇪🇬 المصري</button>
-<button onclick="showSection('saudi',this)">🇸🇦 السعودي</button>
-<button onclick="showSection('england',this)">🏴 الإنجليزي</button>
-<button onclick="showSection('spain',this)">🇪🇸 الإسباني</button>
-<button onclick="showSection('germany',this)">🇩🇪 الألماني</button>
-<button onclick="showSection('italy',this)">🇮🇹 الإيطالي</button>
-<button onclick="showSection('france',this)">🇫🇷 الفرنسي</button>
-<button onclick="showSection('players',this)">⭐ اللاعبين</button>
+<button class="active" data-id="all">كل الأخبار</button>
+<button data-id="egypt">🇪🇬 المصري</button>
+<button data-id="saudi">🇸🇦 السعودي</button>
+<button data-id="england">🏴 الإنجليزي</button>
+<button data-id="spain">🇪🇸 الإسباني</button>
+<button data-id="germany">🇩🇪 الألماني</button>
+<button data-id="italy">🇮🇹 الإيطالي</button>
+<button data-id="france">🇫🇷 الفرنسي</button>
+<button data-id="players">⭐ أخبار اللاعبين</button>
 </nav>
 
 <main>
-<div style="text-align:center;margin:15px">
-<button onclick="loadNews()" style="padding:12px 22px;cursor:pointer">🔄 تحديث الأخبار</button>
+<div class="action">
+<button onclick="loadNews()">🔄 تحديث الأخبار</button>
 </div>
-
 <div id="status">جاري تحميل الأخبار...</div>
 <div id="allNews"></div>
 </main>
@@ -55,51 +56,102 @@ footer{text-align:center;padding:20px;color:#aaa}
 
 <script>
 const feeds=[
-"https://feeds.bbci.co.uk/sport/football/rss.xml",
-"https://www.skysports.com/rss/11095"
+{
+name:"كووورة",
+url:"https://feeds.footballco.com/kooora/feed/6p5bsxot7te8yick"
+},
+{
+name:"اليوم السابع",
+url:"https://www.youm7.com/rss/SectionRss?SectionID=298"
+}
 ];
 
 const sections=[
-{id:"egypt",name:"🇪🇬 الدوري المصري",words:["الأهلي","الزمالك","بيراميدز","الدوري المصري","egyptian premier league","al ahly","zamalek"]},
-{id:"saudi",name:"🇸🇦 الدوري السعودي",words:["الهلال","النصر","الاتحاد","الأهلي السعودي","دوري روشن","الدوري السعودي","al hilal","al nassr"]},
-{id:"england",name:"🏴 الدوري الإنجليزي",words:["premier league","الدوري الإنجليزي","ليفربول","مانشستر سيتي","أرسنال","تشيلسي","مانشستر يونايتد"]},
-{id:"spain",name:"🇪🇸 الدوري الإسباني",words:["la liga","الدوري الإسباني","ريال مدريد","برشلونة","أتلتيكو مدريد"]},
-{id:"germany",name:"🇩🇪 الدوري الألماني",words:["bundesliga","الدوري الألماني","بايرن ميونخ","بوروسيا دورتموند"]},
-{id:"italy",name:"🇮🇹 الدوري الإيطالي",words:["serie a","الدوري الإيطالي","يوفنتوس","إنتر ميلان","ميلان","نابولي"]},
-{id:"france",name:"🇫🇷 الدوري الفرنسي",words:["ligue 1","الدوري الفرنسي","باريس سان جيرمان","مارسيليا"]},
-{id:"players",name:"⭐ أخبار اللاعبين",words:["محمد صلاح","ميسي","رونالدو","مبابي","هالاند","انتقالات","transfer","injury","player","صلاح"]}
+{
+id:"egypt",name:"🇪🇬 الدوري المصري",
+words:["الدوري المصري","الأهلي","الزمالك","بيراميدز","المصري","سيراميكا","مودرن سبورت","الاتحاد السكندري","الإسماعيلي","زد"]
+},
+{
+id:"saudi",name:"🇸🇦 الدوري السعودي",
+words:["الدوري السعودي","دوري روشن","الهلال","النصر","الاتحاد","الأهلي السعودي","القادسية","الشباب السعودي","التعاون","الفتح","نيوم"]
+},
+{
+id:"england",name:"🏴 الدوري الإنجليزي",
+words:["الدوري الإنجليزي","البريميرليج","ليفربول","مانشستر سيتي","مانشستر يونايتد","أرسنال","تشيلسي","توتنهام","نيوكاسل","أستون فيلا","إيفرتون"]
+},
+{
+id:"spain",name:"🇪🇸 الدوري الإسباني",
+words:["الدوري الإسباني","ريال مدريد","برشلونة","أتلتيكو مدريد","إشبيلية","فالنسيا","جيرونا","فياريال","ريال سوسيداد"]
+},
+{
+id:"germany",name:"🇩🇪 الدوري الألماني",
+words:["الدوري الألماني","بايرن ميونخ","بوروسيا دورتموند","باير ليفركوزن","لايبزيج","شتوتجارت","آينتراخت فرانكفورت"]
+},
+{
+id:"italy",name:"🇮🇹 الدوري الإيطالي",
+words:["الدوري الإيطالي","يوفنتوس","إنتر ميلان","ميلان","روما","نابولي","لاتسيو","فيورنتينا","أتالانتا"]
+},
+{
+id:"france",name:"🇫🇷 الدوري الفرنسي",
+words:["الدوري الفرنسي","باريس سان جيرمان","مارسيليا","موناكو","ليون","ليل","نيس","رين"]
+},
+{
+id:"players",name:"⭐ أخبار اللاعبين والانتقالات",
+words:["محمد صلاح","عمر مرموش","ميسي","رونالدو","مبابي","هالاند","فينيسيوس","لامين يامال","انتقال","ميركاتو","إصابة","اللاعب","نجم","صفقة","هداف"]
+}
 ];
 
 let articles=[];
 
-function clean(value){
-return (value||"").toLowerCase();
+function getText(parent,tag){
+const nodes=parent.getElementsByTagName("*");
+for(const node of nodes){
+if(node.localName===tag && node.textContent.trim()){
+return node.textContent.trim();
+}
+}
+return "";
 }
 
-function matches(article,words){
-const text=clean(article.title);
-return words.some(word=>text.includes(clean(word)));
+function getLink(item){
+const nodes=item.getElementsByTagName("*");
+for(const node of nodes){
+if(node.localName==="link"){
+const href=node.getAttribute("href");
+if(href && href.startsWith("http"))return href;
+const value=node.textContent.trim();
+if(value.startsWith("http"))return value;
+}
+}
+return "";
 }
 
-async function getFeed(url){
-const response=await fetch("https://proxy.cors.dev/"+url,{credentials:"omit"});
-if(!response.ok) throw new Error("Feed error: "+response.status);
+async function fetchFeed(feed){
+const response=await fetch(
+"https://proxy.cors.dev/"+feed.url
+);
+if(!response.ok)throw new Error("HTTP "+response.status);
 
-const xmlText=await response.text();
-const xml=new DOMParser().parseFromString(xmlText,"application/xml");
+const text=await response.text();
+const xml=new DOMParser().parseFromString(text,"text/xml");
 
-if(xml.querySelector("parsererror")) throw new Error("Invalid XML");
+if(xml.querySelector("parsererror"))throw new Error("XML error");
 
-return [...xml.querySelectorAll("item, entry")].map(item=>{
-const linkNode=item.querySelector('link[rel="alternate"]')||item.querySelector("link");
-const link=linkNode?.getAttribute("href")||linkNode?.textContent.trim()||"";
-const title=item.querySelector("title")?.textContent.trim()||"";
-const date=item.querySelector("pubDate")?.textContent.trim()||
-item.querySelector("published")?.textContent.trim()||
-item.querySelector("updated")?.textContent.trim()||"";
+const items=[
+...xml.getElementsByTagName("item"),
+...xml.getElementsByTagName("entry")
+];
 
-return {title,link,date};
-}).filter(a=>a.title&&/^https?:\/\//i.test(a.link));
+return items.map(item=>{
+const title=getText(item,"title");
+const description=getText(item,"description")||getText(item,"summary");
+const link=getLink(item);
+const date=getText(item,"pubDate")||getText(item,"published")||getText(item,"updated");
+
+return {
+title,description,link,date,source:feed.name
+};
+}).filter(item=>item.title&&item.link);
 }
 
 function makeCard(article){
@@ -112,84 +164,114 @@ link.target="_blank";
 link.rel="noopener noreferrer";
 link.textContent=article.title;
 
-const date=document.createElement("small");
-const parsed=new Date(article.date);
-date.textContent=article.date&&!isNaN(parsed)?parsed.toLocaleString("ar-EG"):"خبر جديد";
+const info=document.createElement("small");
+const date=new Date(article.date);
+const dateText=article.date&&!isNaN(date)
+?date.toLocaleString("ar-EG")
+:"خبر جديد";
+info.textContent="المصدر: "+article.source+" | "+dateText;
 
-card.append(link,date);
+card.appendChild(link);
+card.appendChild(info);
 return card;
 }
 
-function renderSection(id,title,list){
+function renderSection(id,name,list){
 const section=document.createElement("section");
 section.id=id;
 
 const heading=document.createElement("h2");
-heading.textContent=title;
+heading.textContent=name;
 section.appendChild(heading);
 
-if(!list.length){
+if(list.length===0){
 const message=document.createElement("p");
-message.textContent="لا توجد أخبار مطابقة حالياً في المصادر المتاحة.";
+message.textContent="لا توجد أخبار جديدة لهذا القسم في المصادر الحالية.";
 section.appendChild(message);
 }else{
-list.slice(0,12).forEach(article=>section.appendChild(makeCard(article)));
+list.slice(0,15).forEach(article=>{
+section.appendChild(makeCard(article));
+});
 }
-
 return section;
 }
 
-function renderAll(){
+function renderNews(){
 const container=document.getElementById("allNews");
 container.replaceChildren();
 
-container.appendChild(renderSection("all","📰 أحدث أخبار كرة القدم",articles));
+container.appendChild(
+renderSection("all","📰 أحدث أخبار كرة القدم",articles)
+);
 
 sections.forEach(section=>{
-const filtered=articles.filter(article=>matches(article,section.words));
-container.appendChild(renderSection(section.id,section.name,filtered));
+const filtered=articles.filter(article=>{
+const text=(article.title+" "+article.description).toLowerCase();
+return section.words.some(word=>text.includes(word.toLowerCase()));
 });
+
+container.appendChild(
+renderSection(section.id,section.name,filtered)
+);
+});
+
+showSection("all");
 }
 
-function showSection(id,button){
+function showSection(id){
 document.querySelectorAll("#allNews section").forEach(section=>{
 section.style.display=(id==="all"||section.id===id)?"block":"none";
 });
 
-document.querySelectorAll("#menu button").forEach(btn=>btn.classList.remove("active"));
-if(button)button.classList.add("active");
+document.querySelectorAll("#menu button").forEach(button=>{
+button.classList.toggle("active",button.dataset.id===id);
+});
 
 document.getElementById("allNews").scrollIntoView({behavior:"smooth"});
 }
 
+document.querySelectorAll("#menu button").forEach(button=>{
+button.addEventListener("click",()=>{
+showSection(button.dataset.id);
+});
+});
+
 async function loadNews(){
 const status=document.getElementById("status");
-status.textContent="جاري تحميل الأخبار...";
+status.textContent="جاري تحميل الأخبار العربية...";
 
-const results=await Promise.allSettled(feeds.map(getFeed));
+const results=await Promise.allSettled(feeds.map(fetchFeed));
+
 articles=results
 .filter(result=>result.status==="fulfilled")
 .flatMap(result=>result.value);
 
 const unique=new Map();
 articles.forEach(article=>{
-if(!unique.has(article.link))unique.set(article.link,article);
+if(!unique.has(article.link)){
+unique.set(article.link,article);
+}
 });
 
 articles=[...unique.values()];
-articles.sort((a,b)=>new Date(b.date||0)-new Date(a.date||0));
+articles.sort((a,b)=>{
+return new Date(b.date||0)-new Date(a.date||0);
+});
 
-renderAll();
+renderNews();
+
+const working=results.filter(result=>result.status==="fulfilled").length;
 
 if(articles.length){
-status.textContent="تم تحميل "+articles.length+" خبر بنجاح ✅";
+status.textContent="تم تحميل "+articles.length+" خبر عربي بنجاح ✅";
 }else{
-status.textContent="تعذر الاتصال بمصادر الأخبار. حاول مرة أخرى.";
+status.textContent="تعذر الاتصال بمصادر الأخبار. حاول التحديث مرة أخرى.";
 }
 }
 
 loadNews();
 setInterval(loadNews,15*60*1000);
 </script>
+
 </body>
 </html>

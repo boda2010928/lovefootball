@@ -3,76 +3,139 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>عالم كرة القدم</title>
-
 <style>
 body {
   margin: 0;
-  font-family: Arial;
+  font-family: Arial, sans-serif;
   background: #101820;
   color: white;
   text-align: center;
 }
-
 header {
   background: #087f3e;
-  padding: 30px;
-}
-
-h1 {
-  font-size: 32px;
-}
-
-section {
-  background: #1e2b35;
-  margin: 20px auto;
   padding: 25px;
-  border-radius: 15px;
-  max-width: 600px;
 }
-
+main {
+  max-width: 850px;
+  margin: auto;
+  padding: 20px;
+}
+.card {
+  background: #1e2b35;
+  margin: 18px 0;
+  padding: 20px;
+  border-radius: 12px;
+  text-align: right;
+}
+.card h3 {
+  color: #65df91;
+}
+.card a {
+  color: #65df91;
+  text-decoration: none;
+}
 button {
   background: #087f3e;
   color: white;
-  border: none;
-  padding: 12px 25px;
+  border: 0;
+  padding: 13px 25px;
   border-radius: 8px;
   font-size: 17px;
   cursor: pointer;
 }
+#status {
+  color: #ddd;
+  margin: 20px;
+}
+.date {
+  color: #bbb;
+  font-size: 13px;
+}
 </style>
 </head>
-
 <body>
 
 <header>
   <h1>⚽ عالم كرة القدم</h1>
-  <p>كل أخبار الساحرة المستديرة في مكان واحد</p>
+  <p>أخبار كرة القدم أول بأول</p>
 </header>
 
-<section>
-  <h2>أهلاً بك في موقعنا ❤️</h2>
-  <p>هنا هتعيش متعة كرة القدم وتتابع عالمها.</p>
-</section>
+<main>
+  <h2>📰 أحدث أخبار الرياضة</h2>
+  <p>أخبار متجددة من اليوم السابع</p>
 
-<section>
-  <h2>🏆 أخبار كرة القدم</h2>
-  <p>تابع أحدث أخبار الفرق والبطولات.</p>
-</section>
+  <button onclick="loadNews()">🔄 تحديث الأخبار</button>
+  <p id="status">جاري تحميل الأخبار...</p>
+  <div id="news"></div>
+</main>
 
-<section>
-  <h2>⭐ نجوم كرة القدم</h2>
-  <p>تعرف على أشهر لاعبي العالم.</p>
-</section>
+<script>
+const feedUrl =
+  "https://www.youm7.com/rss/SectionRss?SectionID=298";
 
-<section>
-  <h2>⚽ كرة القدم عشق</h2>
-  <p>اللعبة اللي بتجمع العالم كله.</p>
-  <button onclick="alert('أهلاً بيك في عالم كرة القدم ❤️')">
-    اضغط هنا
-  </button>
-</section>
+async function loadNews() {
+  const status = document.getElementById("status");
+  const news = document.getElementById("news");
+
+  status.textContent = "جاري تحميل آخر الأخبار...";
+  
+  try {
+    const response = await fetch(
+      "https://proxy.cors.dev/" + feedUrl
+    );
+
+    if (!response.ok) throw new Error("تعذر تحميل الأخبار");
+
+    const xmlText = await response.text();
+    const xml = new DOMParser().parseFromString(
+      xmlText, "text/xml"
+    );
+
+    const items = Array.from(xml.querySelectorAll("item"));
+
+    if (!items.length) throw new Error("لا توجد أخبار حاليًا");
+
+    news.replaceChildren();
+
+    items.slice(0, 20).forEach(item => {
+      const title = item.querySelector("title")?.textContent || "خبر جديد";
+      const link = item.querySelector("link")?.textContent || "";
+      const date = item.querySelector("pubDate")?.textContent || "";
+
+      const card = document.createElement("div");
+      card.className = "card";
+
+      const heading = document.createElement("h3");
+      heading.textContent = "⚽ " + title;
+
+      const dateText = document.createElement("p");
+      dateText.className = "date";
+      dateText.textContent = date
+        ? new Date(date).toLocaleString("ar-EG")
+        : "";
+
+      const anchor = document.createElement("a");
+      anchor.textContent = "اقرأ الخبر كاملًا ←";
+      anchor.href = link;
+      anchor.target = "_blank";
+      anchor.rel = "noopener noreferrer";
+
+      card.append(heading, dateText, anchor);
+      news.appendChild(card);
+    });
+
+    status.textContent = "تم تحميل آخر الأخبار بنجاح ❤️";
+
+  } catch (error) {
+    status.textContent =
+      "حصلت مشكلة في تحميل الأخبار. حاول تضغط تحديث الأخبار.";
+  }
+}
+
+loadNews();
+</script>
 
 </body>
 </html>

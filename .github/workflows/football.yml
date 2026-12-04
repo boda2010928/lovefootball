@@ -1,0 +1,63 @@
+
+name: تحديث أخبار ونتائج كرة القدم
+
+on:
+  schedule:
+    - cron: "*/15 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  update-football:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: تحميل ملفات الموقع
+        uses: actions/checkout@v4
+
+      - name: إعداد Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: جلب نتائج المباريات
+        env:
+          API_KEY: ${{ secrets.APIFOOTBALL_KEY }}
+        run: |
+          python - <<'PY'
+          import os, json, urllib.request
+          from datetime import datetime, timezone
+
+          key = os.environ["API_KEY"]
+          url = "https://v3.football.api-sports.io/fixtures?live=all"
+          req = urllib.request.Request(url, headers={"x-apisports-key": key})
+
+          try:
+              with urllib.request.urlopen(req, timeout=30) as response:
+                  data = json.load(response)
+
+              output = {
+                  "updated": datetime.now(timezone.utc).isoformat(),
+                  "fixtures": data.get("response", []),
+                  "errors": data.get("errors", {})
+              }
+
+              os.makedirs("data", exist_ok=True)
+              with open("data/live.json", "w", encoding="utf-8") as f:
+                  json.dump(output, f, ensure_ascii=False, indent=2)
+
+              print("تم تحديث المباريات:", len(output["fixtures"]))
+          except Exception as e:
+              print("حدث خطأ:", e)
+              raise
+          PY
+
+      - name: حفظ التحديث
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/live.json
+          git diff --cached --quiet || git commit -m "Update live football scores"
+          git push

@@ -812,5 +812,103 @@ async function sendComment() {
 }
 </script>
 
+<section style="background:#151d2b;color:white;padding:20px;border-radius:14px;margin:20px auto;max-width:600px;text-align:center">
+  <h2>⚽ Love Football</h2>
+  <h3>إنشاء حساب / تسجيل الدخول</h3>
+  <input id="authName" placeholder="اسمك" style="padding:12px;margin:6px">
+  <input id="authEmail" type="email" placeholder="البريد الإلكتروني" style="padding:12px;margin:6px">
+  <input id="authPassword" type="password" placeholder="كلمة المرور - 8 أحرف على الأقل" style="padding:12px;margin:6px">
+  <br>
+  <button onclick="registerUser()">إنشاء حساب</button>
+  <button onclick="loginUser()">دخول</button>
+  <button onclick="logoutUser()">خروج</button>
+  <p id="authMessage"></p>
+  <hr>
+  <h3>💬 التعليقات</h3>
+  <textarea id="commentText" placeholder="اكتب تعليقك..." style="width:90%;padding:12px"></textarea>
+  <br>
+  <button onclick="sendComment()">نشر التعليق</button>
+  <div id="commentsList"></div>
+</section>
+
+<script>
+const API = "";
+
+async function apiRequest(path, data = {}) {
+  const token = localStorage.getItem("lf_token");
+  const res = await fetch(API + path, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      ...(token ? { "Authorization": "Bearer " + token } : {})
+    },
+    body: JSON.stringify(data)
+  });
+  const result = await res.json();
+  if (!res.ok) throw new Error(result.error || "حدث خطأ");
+  return result;
+}
+
+async function registerUser() {
+  try {
+    const result = await apiRequest("/register", {
+      name: document.getElementById("authName").value,
+      email: document.getElementById("authEmail").value,
+      password: document.getElementById("authPassword").value
+    });
+    document.getElementById("authMessage").textContent = result.message;
+  } catch(e) {
+    document.getElementById("authMessage").textContent = e.message;
+  }
+}
+
+async function loginUser() {
+  try {
+    const result = await apiRequest("/login", {
+      email: document.getElementById("authEmail").value,
+      password: document.getElementById("authPassword").value
+    });
+    localStorage.setItem("lf_token", result.token);
+    document.getElementById("authMessage").textContent = "تم تسجيل الدخول";
+    loadComments();
+  } catch(e) {
+    document.getElementById("authMessage").textContent = e.message;
+  }
+}
+
+async function logoutUser() {
+  try {
+    await apiRequest("/logout");
+  } catch(e) {}
+  localStorage.removeItem("lf_token");
+  document.getElementById("authMessage").textContent = "تم تسجيل الخروج";
+}
+
+async function sendComment() {
+  try {
+    await apiRequest("/comments", {
+      content: document.getElementById("commentText").value
+    });
+    document.getElementById("commentText").value = "";
+    document.getElementById("authMessage").textContent = "تم نشر التعليق";
+    loadComments();
+  } catch(e) {
+    document.getElementById("authMessage").textContent = e.message;
+  }
+}
+
+async function loadComments() {
+  try {
+    const res = await fetch("/comments");
+    const comments = await res.json();
+    document.getElementById("commentsList").innerHTML = comments.map(c =>
+      `<p>${c.name || "عضو"}: ${c.content}</p>`
+    ).join("");
+  } catch(e) {}
+}
+
+loadComments();
+</script>
+
 </body>
 </html>

@@ -519,5 +519,192 @@ async function lfLoadComments() {
 lfUpdateStatus();
 lfLoadComments();
 </script>
+
+<!-- LOVE FOOTBALL ACCOUNT & COMMENTS -->
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+<style>
+.lf-account {
+  direction: rtl;
+  background: #142331;
+  color: white;
+  border: 1px solid #10a568;
+  border-radius: 15px;
+  padding: 18px;
+  margin: 20px auto;
+  max-width: 750px;
+  text-align: center;
+}
+.lf-account input,
+.lf-account textarea {
+  display: block;
+  width: 95%;
+  box-sizing: border-box;
+  margin: 10px auto;
+  padding: 13px;
+  border-radius: 8px;
+  border: 1px solid #456;
+  background: #080f18;
+  color: white;
+}
+.lf-account button {
+  background: #10a568;
+  color: white;
+  border: 0;
+  padding: 12px 20px;
+  margin: 5px;
+  border-radius: 8px;
+  cursor: pointer;
+}
+.lf-comment {
+  background: #203343;
+  padding: 12px;
+  margin: 10px 0;
+  border-radius: 9px;
+  text-align: right;
+}
+</style>
+
+<section class="lf-account">
+  <h2>⚽ حسابك في Love Football</h2>
+  <input id="lf-email" type="email" placeholder="البريد الإلكتروني">
+  <input id="lf-password" type="password" placeholder="كلمة المرور">
+  <input id="lf-name" type="text" placeholder="اسمك الظاهر">
+  <button onclick="lfSignup()">إنشاء حساب</button>
+  <button onclick="lfLogin()">تسجيل الدخول</button>
+  <button onclick="lfLogout()">تسجيل الخروج</button>
+  <p id="lf-status">سجل الدخول للمشاركة في التعليقات</p>
+</section>
+
+<section class="lf-account">
+  <h2>💬 تعليقات القراء</h2>
+  <textarea id="lf-message" rows="3" placeholder="اكتب تعليقك..."></textarea>
+  <button onclick="lfSend()">إرسال التعليق</button>
+  <div id="lf-comments">جاري تحميل التعليقات...</div>
+</section>
+
+<script>
+const LF_URL = "https://mntakigqauioagxymvho.supabase.co";
+const LF_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im1udGFraWdxYXVpb2FneHltdmhvIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY0Njc2MjUsImV4cCI6MjExMjA0MzYyNX0.N4nAYf1P4a-47omWKOE1kRPaWUC3qebwIW2-DdU42BM";
+
+const lfDB = window.supabase.createClient(LF_URL, LF_KEY);
+
+async function lfSignup() {
+  const email = document.getElementById("lf-email").value.trim();
+  const password = document.getElementById("lf-password").value;
+  const username = document.getElementById("lf-name").value.trim();
+
+  if (!email || !password || !username) {
+    alert("اكتب البريد وكلمة المرور والاسم");
+    return;
+  }
+
+  const { error } = await lfDB.auth.signUp({
+    email,
+    password,
+    options: { data: { username } }
+  });
+
+  if (error) alert(error.message);
+  else alert("تم إنشاء الحساب. راجع بريدك لتأكيد الحساب إذا طُلب منك.");
+}
+
+async function lfLogin() {
+  const email = document.getElementById("lf-email").value.trim();
+  const password = document.getElementById("lf-password").value;
+
+  const { error } = await lfDB.auth.signInWithPassword({
+    email, password
+  });
+
+  if (error) alert(error.message);
+  else {
+    alert("تم تسجيل الدخول بنجاح");
+    lfStatus();
+  }
+}
+
+async function lfLogout() {
+  const { error } = await lfDB.auth.signOut();
+  if (error) alert(error.message);
+  else {
+    alert("تم تسجيل الخروج");
+    lfStatus();
+  }
+}
+
+async function lfStatus() {
+  const { data } = await lfDB.auth.getUser();
+  document.getElementById("lf-status").textContent =
+    data.user ? "أهلاً بك في Love Football ⚽" :
+    "سجل الدخول للمشاركة في التعليقات";
+}
+
+async function lfSend() {
+  const { data } = await lfDB.auth.getUser();
+
+  if (!data.user) {
+    alert("سجل الدخول أولاً لإرسال تعليق");
+    return;
+  }
+
+  const content = document.getElementById("lf-message").value.trim();
+  if (!content) {
+    alert("اكتب تعليقك أولاً");
+    return;
+  }
+
+  const { error } = await lfDB.from("comments").insert({
+    user_id: data.user.id,
+    username: data.user.user_metadata.username || data.user.email,
+    content
+  });
+
+  if (error) alert(error.message);
+  else {
+    document.getElementById("lf-message").value = "";
+    lfLoad();
+  }
+}
+
+async function lfLoad() {
+  const area = document.getElementById("lf-comments");
+  const { data, error } = await lfDB
+    .from("comments")
+    .select("username,content,created_at")
+    .order("created_at", { ascending: false })
+    .limit(50);
+
+  if (error) {
+    area.textContent = "تعذر تحميل التعليقات";
+    return;
+  }
+
+  area.replaceChildren();
+
+  if (!data.length) {
+    area.textContent = "لا توجد تعليقات حتى الآن";
+    return;
+  }
+
+  data.forEach(comment => {
+    const item = document.createElement("div");
+    item.className = "lf-comment";
+
+    const name = document.createElement("strong");
+    name.textContent = comment.username;
+
+    const message = document.createElement("p");
+    message.textContent = comment.content;
+
+    item.append(name, message);
+    area.appendChild(item);
+  });
+}
+
+lfStatus();
+lfLoad();
+</script>
+
 </body>
 </html>

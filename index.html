@@ -706,5 +706,111 @@ lfStatus();
 lfLoad();
 </script>
 
+<style>
+.auth-box {
+  background: #151d2b;
+  color: white;
+  padding: 18px;
+  border-radius: 14px;
+  margin: 20px 0;
+  text-align: center;
+}
+.auth-box input, .auth-box textarea {
+  width: 90%;
+  padding: 12px;
+  margin: 7px;
+  border-radius: 8px;
+  border: 1px solid #39465b;
+  background: #0d1420;
+  color: white;
+}
+.auth-box button {
+  padding: 11px 22px;
+  margin: 6px;
+  border: 0;
+  border-radius: 8px;
+  background: #168c55;
+  color: white;
+  cursor: pointer;
+}
+</style>
+
+<section class="auth-box">
+  <h2>⚽ Love Football</h2>
+  <h3>تسجيل الدخول</h3>
+  <input id="authEmail" type="email" placeholder="البريد الإلكتروني">
+  <input id="authPassword" type="password" placeholder="كلمة المرور">
+  <button onclick="registerUser()">إنشاء حساب</button>
+  <button onclick="loginUser()">دخول</button>
+  <button onclick="logoutUser()">خروج</button>
+  <p id="authMessage"></p>
+</section>
+
+<section class="auth-box">
+  <h3>💬 التعليقات</h3>
+  <textarea id="commentText" placeholder="اكتب تعليقك..."></textarea>
+  <button onclick="sendComment()">نشر التعليق</button>
+  <div id="commentsList"></div>
+</section>
+
+<script>
+const API = "/api";
+
+async function apiRequest(path, data = {}) {
+  const response = await fetch(API + path, {
+    method: "POST",
+    headers: {"Content-Type": "application/json"},
+    body: JSON.stringify(data)
+  });
+  const result = await response.json();
+  if (!response.ok) throw new Error(result.error || "حدث خطأ");
+  return result;
+}
+
+async function registerUser() {
+  try {
+    const result = await apiRequest("/register", {
+      email: authEmail.value,
+      password: authPassword.value
+    });
+    authMessage.textContent = result.message || "تم إنشاء الحساب";
+  } catch(e) { authMessage.textContent = e.message; }
+}
+
+async function loginUser() {
+  try {
+    const result = await apiRequest("/login", {
+      email: authEmail.value,
+      password: authPassword.value
+    });
+    if (result.token) {
+      localStorage.setItem("lf_token", result.token);
+    }
+    authMessage.textContent = "تم تسجيل الدخول";
+  } catch(e) { authMessage.textContent = e.message; }
+}
+
+async function logoutUser() {
+  try {
+    await apiRequest("/logout", {
+      token: localStorage.getItem("lf_token")
+    });
+  } catch(e) {}
+  localStorage.removeItem("lf_token");
+  authMessage.textContent = "تم تسجيل الخروج";
+}
+
+async function sendComment() {
+  try {
+    await apiRequest("/comments", {
+      token: localStorage.getItem("lf_token"),
+      content: commentText.value
+    });
+    commentText.value = "";
+    authMessage.textContent = "تم إرسال التعليق";
+  } catch(e) { authMessage.textContent = e.message; }
+}
+</script>
+
 </body>
 </html>

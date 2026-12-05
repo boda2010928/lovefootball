@@ -1,4 +1,6 @@
-
 name = "broad-pond-ee29"
-main = "index.html"
 compatibility_date = "2026-12-05"
+
+[assets]
+directory = "."
+binding = "ASSETS"

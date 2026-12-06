@@ -179,8 +179,11 @@ export default {
 
         return response({ message: "تم نشر التعليق" }, 201);
       }
-
-      return response({ error: "الرابط غير موجود" }, 404);
+if (!url.pathname.startsWith("/api/")) {
+  return env.ASSETS.fetch(request);
+}
+return response({ error: "الرابط غير موجود" }, 404);
+    
 
     } catch (error) {
       return response({ error: "حدث خطأ في الخادم: " + error.message }, 500);

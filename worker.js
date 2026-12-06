@@ -174,19 +174,16 @@ export default {
         }
 
         await env.DB.prepare(
-          "INSERT INTO comments (user_id, content, created_at) VALUES (?, ?, ?)"
-        ).bind(session.user_id, content, new Date().toISOString()).run();
-
-        return response({ message: "تم نشر التعليق" }, 201);
-      }
-if (!url.pathname.startsWith("/api/")) {
+          if (!url.pathname.startsWith("/api/")) {
   return env.ASSETS.fetch(request);
 }
-return response({ error: "الرابط غير موجود" }, 404);
-    
 
-    } catch (error) {
-      return response({ error: "حدث خطأ في الخادم: " + error.message }, 500);
-    }
-  }
+return response({ error: "الرابط غير موجود" }, 404);
+
+} catch (error) {
+  return response({
+    error: "حدث خطأ في الخادم: " + error.message
+  }, 500);
+}
+}
 };
